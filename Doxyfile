@@ -1,0 +1,19 @@
+PROJECT_NAME           = "Figures2D"
+PROJECT_BRIEF          = "C++23 Modules Shapes REST API"
+OUTPUT_DIRECTORY       = docs
+INPUT                  = README.md main.cpp shapes.cppm trace.cppm rest_api.cppm rest_api.cpp
+USE_MDFILE_AS_MAINPAGE = README.md
+FILE_PATTERNS          = *.cpp *.cppm *.h *.hpp *.md
+EXTENSION_MAPPING      = cppm=C++
+RECURSIVE              = NO
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_LATEX         = YES
+LATEX_OUTPUT           = latex
+USE_PDFLATEX           = YES
+PDF_HYPERLINKS         = YES
+QUIET                  = NO
+WARN_IF_UNDOCUMENTED   = NO

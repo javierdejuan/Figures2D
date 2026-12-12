@@ -1,0 +1,8 @@
+build/
+docs/
+*.exe
+*.obj
+*.o
+*.a
+*.gcm
+.vscode/
