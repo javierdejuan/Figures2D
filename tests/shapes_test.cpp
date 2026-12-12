@@ -1,14 +1,14 @@
 #include <cmath>
-#include <iostream>
 #include <memory>
 #include <numbers>
 #include <regex>
 #include <sstream>
 #include <stdexcept>
 #include <string>
-#include <string_view>
 #include <type_traits>
 #include <vector>
+
+#include <gtest/gtest.h>
 
 import rest_api;
 import shapes;
@@ -46,274 +46,313 @@ static_assert(approx_equal(shapes::Circle{1.0}.perimeter(), 2.0 * std::numbers::
 static_assert(shapes::Circle{2.5}.perimeter() == shapes::Circle{2.5}.circumference());
 static_assert(shapes::Circle{1.0}.name() == "Circle");
 
-int failures = 0;
+// ---------------------------------------------------------------------------
+// Rectangle tests
+// ---------------------------------------------------------------------------
 
-void expect(bool condition, std::string_view message) {
-    if (!condition) {
-        std::cerr << "[FAIL] " << message << '\n';
-        ++failures;
-    }
-}
-
-template <typename Fn>
-void expect_invalid_arg(Fn&& fn, std::string_view message) {
-    bool threw = false;
-    try {
-        fn();
-    } catch (const std::invalid_argument&) {
-        threw = true;
-    }
-    expect(threw, message);
-}
-
-void test_rectangle() {
+TEST(RectangleTest, StandardDimensions) {
     const shapes::Rectangle rect{4.0, 5.0};
-    expect(approx_equal(rect.area(), 20.0), "Rectangle(4, 5) area == 20");
-    expect(approx_equal(rect.perimeter(), 18.0), "Rectangle(4, 5) perimeter == 18");
-    expect(rect.name() == "Rectangle", "Rectangle name");
+    EXPECT_DOUBLE_EQ(rect.area(), 20.0);
+    EXPECT_DOUBLE_EQ(rect.perimeter(), 18.0);
+    EXPECT_EQ(rect.name(), "Rectangle");
+}
 
+TEST(RectangleTest, Square) {
     const shapes::Rectangle square{3.5, 3.5};
-    expect(approx_equal(square.area(), 12.25), "Rectangle(3.5, 3.5) area == 12.25");
-    expect(approx_equal(square.perimeter(), 14.0), "Rectangle(3.5, 3.5) perimeter == 14");
+    EXPECT_DOUBLE_EQ(square.area(), 12.25);
+    EXPECT_DOUBLE_EQ(square.perimeter(), 14.0);
+}
 
+TEST(RectangleTest, ZeroWidth) {
     const shapes::Rectangle empty{0.0, 10.0};
-    expect(approx_equal(empty.area(), 0.0), "Rectangle(0, 10) area == 0");
-    expect(approx_equal(empty.perimeter(), 20.0), "Rectangle(0, 10) perimeter == 20");
+    EXPECT_DOUBLE_EQ(empty.area(), 0.0);
+    EXPECT_DOUBLE_EQ(empty.perimeter(), 20.0);
 }
 
-void test_triangle() {
-    const shapes::Triangle right_tri{3.0, 4.0, 5.0};
-    expect(right_tri.is_valid(), "Triangle(3, 4, 5) is valid");
-    expect(approx_equal(right_tri.perimeter(), 12.0), "Triangle(3, 4, 5) perimeter == 12");
-    expect(approx_equal(right_tri.area(), 6.0), "Triangle(3, 4, 5) area == 6");
-    expect(right_tri.name() == "Triangle", "Triangle name");
+TEST(RectangleTest, JsonSerialization) {
+    const std::string json = shapes::Rectangle{4.0, 5.0}.to_json();
+    EXPECT_NE(json.find("\"name\":\"Rectangle\""), std::string::npos);
+    EXPECT_NE(json.find("\"area\":20"), std::string::npos);
+    EXPECT_NE(json.find("\"perimeter\":18"), std::string::npos);
+}
 
-    const shapes::Triangle equilateral{2.0, 2.0, 2.0};
-    expect(equilateral.is_valid(), "Triangle(2, 2, 2) is valid");
-    expect(approx_equal(equilateral.area(), std::sqrt(3.0)), "Triangle(2, 2, 2) area == sqrt(3)");
+// ---------------------------------------------------------------------------
+// Triangle tests
+// ---------------------------------------------------------------------------
 
+TEST(TriangleTest, RightTriangle) {
+    const shapes::Triangle tri{3.0, 4.0, 5.0};
+    EXPECT_TRUE(tri.is_valid());
+    EXPECT_DOUBLE_EQ(tri.perimeter(), 12.0);
+    EXPECT_NEAR(tri.area(), 6.0, kEps);
+    EXPECT_EQ(tri.name(), "Triangle");
+}
+
+TEST(TriangleTest, EquilateralTriangle) {
+    const shapes::Triangle tri{2.0, 2.0, 2.0};
+    EXPECT_TRUE(tri.is_valid());
+    EXPECT_NEAR(tri.area(), std::sqrt(3.0), kEps);
+}
+
+TEST(TriangleTest, DegenerateTriangleThrows) {
     const shapes::Triangle degenerate{1.0, 2.0, 3.0};
-    expect(!degenerate.is_valid(), "Triangle(1, 2, 3) is invalid");
-    expect_invalid_arg([&] { [[maybe_unused]] const double a = degenerate.area(); },
-                       "Invalid triangle area() throws std::invalid_argument");
+    EXPECT_FALSE(degenerate.is_valid());
+    EXPECT_THROW([[maybe_unused]] const double a = degenerate.area(), std::invalid_argument);
+}
 
+TEST(TriangleTest, NegativeSideThrows) {
     const shapes::Triangle negative{-3.0, 4.0, 5.0};
-    expect(!negative.is_valid(), "Triangle(-3, 4, 5) is invalid");
-    expect_invalid_arg([&] { [[maybe_unused]] const double a = negative.area(); },
-                       "Negative-side triangle area() throws std::invalid_argument");
+    EXPECT_FALSE(negative.is_valid());
+    EXPECT_THROW([[maybe_unused]] const double a = negative.area(), std::invalid_argument);
 }
 
-void test_circle() {
+// ---------------------------------------------------------------------------
+// Circle tests
+// ---------------------------------------------------------------------------
+
+TEST(CircleTest, UnitCircle) {
     const shapes::Circle unit{1.0};
-    expect(approx_equal(unit.area(), std::numbers::pi), "Circle(1) area == pi");
-    expect(approx_equal(unit.perimeter(), 2.0 * std::numbers::pi), "Circle(1) perimeter == 2*pi");
-    expect(approx_equal(unit.circumference(), unit.perimeter()), "Circle(1) circumference == perimeter");
-    expect(unit.name() == "Circle", "Circle name");
-
-    const shapes::Circle c{2.5};
-    expect(approx_equal(c.area(), std::numbers::pi * 6.25), "Circle(2.5) area == 6.25*pi");
-    expect(approx_equal(c.circumference(), 5.0 * std::numbers::pi), "Circle(2.5) circumference == 5*pi");
-
-    const shapes::Circle zero{0.0};
-    expect(approx_equal(zero.area(), 0.0), "Circle(0) area == 0");
-    expect(approx_equal(zero.circumference(), 0.0), "Circle(0) circumference == 0");
+    EXPECT_NEAR(unit.area(), std::numbers::pi, kEps);
+    EXPECT_NEAR(unit.perimeter(), 2.0 * std::numbers::pi, kEps);
+    EXPECT_DOUBLE_EQ(unit.circumference(), unit.perimeter());
+    EXPECT_EQ(unit.name(), "Circle");
 }
 
-void test_factory() {
-    // Specific factory methods
+TEST(CircleTest, NonUnitRadius) {
+    const shapes::Circle c{2.5};
+    EXPECT_NEAR(c.area(), std::numbers::pi * 6.25, kEps);
+    EXPECT_NEAR(c.circumference(), 5.0 * std::numbers::pi, kEps);
+}
+
+TEST(CircleTest, ZeroRadius) {
+    const shapes::Circle zero{0.0};
+    EXPECT_DOUBLE_EQ(zero.area(), 0.0);
+    EXPECT_DOUBLE_EQ(zero.circumference(), 0.0);
+}
+
+// ---------------------------------------------------------------------------
+// FigureFactory tests
+// ---------------------------------------------------------------------------
+
+TEST(FigureFactoryTest, SpecificFactoryMethods) {
     const auto rect = shapes::FigureFactory::create_rectangle(4.0, 5.0);
-    expect(rect != nullptr, "Factory creates non-null Rectangle");
-    expect(rect->name() == "Rectangle", "Factory Rectangle name");
-    expect(approx_equal(rect->area(), 20.0), "Factory Rectangle area == 20");
-    expect(approx_equal(rect->perimeter(), 18.0), "Factory Rectangle perimeter == 18");
+    ASSERT_NE(rect, nullptr);
+    EXPECT_EQ(rect->name(), "Rectangle");
+    EXPECT_DOUBLE_EQ(rect->area(), 20.0);
+    EXPECT_DOUBLE_EQ(rect->perimeter(), 18.0);
 
     const auto tri = shapes::FigureFactory::create_triangle(3.0, 4.0, 5.0);
-    expect(tri != nullptr, "Factory creates non-null Triangle");
-    expect(tri->name() == "Triangle", "Factory Triangle name");
-    expect(approx_equal(tri->area(), 6.0), "Factory Triangle area == 6");
-    expect(approx_equal(tri->perimeter(), 12.0), "Factory Triangle perimeter == 12");
+    ASSERT_NE(tri, nullptr);
+    EXPECT_EQ(tri->name(), "Triangle");
+    EXPECT_NEAR(tri->area(), 6.0, kEps);
+    EXPECT_DOUBLE_EQ(tri->perimeter(), 12.0);
 
     const auto circle = shapes::FigureFactory::create_circle(2.5);
-    expect(circle != nullptr, "Factory creates non-null Circle");
-    expect(circle->name() == "Circle", "Factory Circle name");
-    expect(approx_equal(circle->area(), std::numbers::pi * 6.25), "Factory Circle area == 6.25*pi");
-    expect(approx_equal(circle->perimeter(), 5.0 * std::numbers::pi), "Factory Circle perimeter == 5*pi");
+    ASSERT_NE(circle, nullptr);
+    EXPECT_EQ(circle->name(), "Circle");
+    EXPECT_NEAR(circle->area(), std::numbers::pi * 6.25, kEps);
+    EXPECT_NEAR(circle->perimeter(), 5.0 * std::numbers::pi, kEps);
+}
 
-    // Generic FigureType factory + polymorphic container
+TEST(FigureFactoryTest, PolymorphicCreateByFigureType) {
     std::vector<std::unique_ptr<shapes::Figure>> figures;
     figures.push_back(shapes::FigureFactory::create(shapes::FigureType::Rectangle, {2.0, 3.0}));
     figures.push_back(shapes::FigureFactory::create(shapes::FigureType::Triangle, {3.0, 4.0, 5.0}));
     figures.push_back(shapes::FigureFactory::create(shapes::FigureType::Circle, {1.0}));
 
-    expect(approx_equal(figures[0]->area(), 6.0), "Polymorphic Rectangle area == 6");
-    expect(approx_equal(figures[1]->area(), 6.0), "Polymorphic Triangle area == 6");
-    expect(approx_equal(figures[2]->area(), std::numbers::pi), "Polymorphic Circle area == pi");
-
-    // Invalid parameter counts
-    expect_invalid_arg([] {
-        [[maybe_unused]] auto f = shapes::FigureFactory::create(shapes::FigureType::Rectangle, {4.0});
-    }, "Factory Rectangle with 1 param throws std::invalid_argument");
-
-    expect_invalid_arg([] {
-        [[maybe_unused]] auto f = shapes::FigureFactory::create(shapes::FigureType::Triangle, {3.0, 4.0});
-    }, "Factory Triangle with 2 params throws std::invalid_argument");
-
-    expect_invalid_arg([] {
-        [[maybe_unused]] auto f = shapes::FigureFactory::create(shapes::FigureType::Circle, {1.0, 2.0});
-    }, "Factory Circle with 2 params throws std::invalid_argument");
+    EXPECT_DOUBLE_EQ(figures[0]->area(), 6.0);
+    EXPECT_NEAR(figures[1]->area(), 6.0, kEps);
+    EXPECT_NEAR(figures[2]->area(), std::numbers::pi, kEps);
 }
 
-void test_tracing() {
-    std::ostringstream oss;
-    auto* prev_stream = trace::get_stream();
-    const bool prev_enabled = trace::is_enabled();
+TEST(FigureFactoryTest, InvalidParameterCountsThrow) {
+    EXPECT_THROW(
+        [[maybe_unused]] auto f = shapes::FigureFactory::create(shapes::FigureType::Rectangle, {4.0}),
+        std::invalid_argument
+    );
+    EXPECT_THROW(
+        [[maybe_unused]] auto f = shapes::FigureFactory::create(shapes::FigureType::Triangle, {3.0, 4.0}),
+        std::invalid_argument
+    );
+    EXPECT_THROW(
+        [[maybe_unused]] auto f = shapes::FigureFactory::create(shapes::FigureType::Circle, {1.0, 2.0}),
+        std::invalid_argument
+    );
+}
 
-    trace::set_stream(&oss);
+// ---------------------------------------------------------------------------
+// Trace tests
+// ---------------------------------------------------------------------------
+
+class TraceTest : public ::testing::Test {
+protected:
+    void SetUp() override {
+        prev_stream_ = trace::get_stream();
+        prev_enabled_ = trace::is_enabled();
+        trace::set_stream(&oss_);
+    }
+
+    void TearDown() override {
+        trace::set_stream(prev_stream_);
+        trace::set_enabled(prev_enabled_);
+    }
+
+    std::ostringstream oss_;
+    std::ostream* prev_stream_{nullptr};
+    bool prev_enabled_{false};
+};
+
+TEST_F(TraceTest, EmitsColoredTimestampFileAndLine) {
     trace::set_enabled(true);
 
     const auto rect = shapes::FigureFactory::create(shapes::FigureType::Rectangle, {4.0, 5.0});
     [[maybe_unused]] const double a = rect->area();
 
-    const std::string output = oss.str();
-    const std::regex trace_ts_pattern(
-        "\\x1b\\[33m\\[TRACE\\]\\x1b\\[0m \\x1b\\[36m\\[\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d{3}\\]\\x1b\\[0m \\[\\x1b\\[32mshapes\\.cppm\\x1b\\[0m:\\d+\\] "
+    const std::string output = oss_.str();
+    const std::regex pattern(
+        "\\x1b\\[33m\\[TRACE\\]\\x1b\\[0m "
+        "\\x1b\\[36m\\[\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d{3}\\]\\x1b\\[0m "
+        "\\[\\x1b\\[32mshapes\\.cppm\\x1b\\[0m:\\d+\\] "
     );
-    expect(output.find("[TRACE]") != std::string::npos, "Trace emits [TRACE] prefix");
-    expect(std::regex_search(output, trace_ts_pattern),
-           "Trace emits yellow [TRACE], cyan millisecond timestamp, and green filename");
-    expect(output.find("FigureFactory::create") != std::string::npos, "Trace records FigureFactory::create");
-    expect(output.find("create_rectangle") != std::string::npos, "Trace records create_rectangle");
-    expect(output.find("Rectangle::area") != std::string::npos, "Trace records Rectangle::area");
 
-    oss.str("");
-    oss.clear();
-    trace::set_enabled(false);
-    [[maybe_unused]] const double p = rect->perimeter();
-    expect(oss.str().empty(), "Trace produces no output when disabled");
-
-    // Command-line option parsing (-v / --verbose)
-    const char* args_none[] = {"Figures2D"};
-    expect(!trace::configure_from_args(1, args_none), "No flags disables tracing");
-    expect(!trace::is_enabled(), "Tracing disabled without flags");
-
-    const char* args_short[] = {"Figures2D", "-v"};
-    expect(trace::configure_from_args(2, args_short), "-v enables tracing");
-    expect(trace::is_enabled(), "Tracing enabled with -v");
-
-    const char* args_long[] = {"Figures2D", "--verbose"};
-    expect(trace::configure_from_args(2, args_long), "--verbose enables tracing");
-    expect(trace::is_enabled(), "Tracing enabled with --verbose");
-
-    const char* args_other[] = {"Figures2D", "--quiet"};
-    expect(!trace::configure_from_args(2, args_other), "Unrelated flag disables tracing");
-    expect(!trace::is_enabled(), "Tracing disabled with unrelated flag");
-
-    trace::set_stream(prev_stream);
-    trace::set_enabled(prev_enabled);
+    EXPECT_NE(output.find("[TRACE]"), std::string::npos);
+    EXPECT_TRUE(std::regex_search(output, pattern));
+    EXPECT_NE(output.find("FigureFactory::create"), std::string::npos);
+    EXPECT_NE(output.find("create_rectangle"), std::string::npos);
+    EXPECT_NE(output.find("Rectangle::area"), std::string::npos);
 }
 
-void test_rest_api() {
-    rest::RestApi api;
+TEST_F(TraceTest, DisabledProducesNoOutput) {
+    trace::set_enabled(false);
+    const shapes::Rectangle rect{4.0, 5.0};
+    [[maybe_unused]] const double p = rect.perimeter();
+    EXPECT_TRUE(oss_.str().empty());
+}
 
-    // Health check
-    const auto health = api.handle_request({"GET", "/health", ""});
-    expect(health.status == 200, "GET /health returns 200");
-    expect(health.body == "{\"status\":\"ok\"}", "GET /health body");
+TEST_F(TraceTest, ConfigureFromArgs) {
+    const char* args_none[] = {"Figures2D"};
+    EXPECT_FALSE(trace::configure_from_args(1, args_none));
+    EXPECT_FALSE(trace::is_enabled());
 
-    // Empty list initially
-    const auto empty_list = api.handle_request({"GET", "/shapes", ""});
-    expect(empty_list.status == 200, "GET /shapes returns 200");
-    expect(empty_list.body == "[]", "GET /shapes initially empty");
+    const char* args_short[] = {"Figures2D", "-v"};
+    EXPECT_TRUE(trace::configure_from_args(2, args_short));
+    EXPECT_TRUE(trace::is_enabled());
 
-    // Create rectangle
-    const auto post_rect = api.handle_request({
+    const char* args_long[] = {"Figures2D", "--verbose"};
+    EXPECT_TRUE(trace::configure_from_args(2, args_long));
+    EXPECT_TRUE(trace::is_enabled());
+
+    const char* args_other[] = {"Figures2D", "--quiet"};
+    EXPECT_FALSE(trace::configure_from_args(2, args_other));
+    EXPECT_FALSE(trace::is_enabled());
+}
+
+// ---------------------------------------------------------------------------
+// REST API tests
+// ---------------------------------------------------------------------------
+
+class RestApiTest : public ::testing::Test {
+protected:
+    rest::RestApi api_;
+};
+
+TEST_F(RestApiTest, HealthEndpoint) {
+    const auto resp = api_.handle_request({"GET", "/health", ""});
+    EXPECT_EQ(resp.status, 200);
+    EXPECT_EQ(resp.body, "{\"status\":\"ok\"}");
+}
+
+TEST_F(RestApiTest, ListInitiallyEmpty) {
+    const auto resp = api_.handle_request({"GET", "/shapes", ""});
+    EXPECT_EQ(resp.status, 200);
+    EXPECT_EQ(resp.body, "[]");
+}
+
+TEST_F(RestApiTest, CreateAndRetrieveShapes) {
+    const auto post_rect = api_.handle_request({
         "POST", "/shapes", R"({"type":"rectangle","width":4,"height":5})"
     });
-    expect(post_rect.status == 201, "POST /shapes rectangle returns 201");
-    expect(post_rect.body.find("\"id\":1") != std::string::npos, "Rectangle gets id 1");
-    expect(post_rect.body.find("\"area\":20") != std::string::npos, "Rectangle JSON area == 20");
-    expect(post_rect.body.find("\"perimeter\":18") != std::string::npos, "Rectangle JSON perimeter == 18");
+    EXPECT_EQ(post_rect.status, 201);
+    EXPECT_NE(post_rect.body.find("\"id\":1"), std::string::npos);
+    EXPECT_NE(post_rect.body.find("\"area\":20"), std::string::npos);
+    EXPECT_NE(post_rect.body.find("\"perimeter\":18"), std::string::npos);
 
-    // Create triangle
-    const auto post_tri = api.handle_request({
+    const auto post_tri = api_.handle_request({
         "POST", "/shapes", R"({"type":"triangle","a":3,"b":4,"c":5})"
     });
-    expect(post_tri.status == 201, "POST /shapes triangle returns 201");
-    expect(post_tri.body.find("\"id\":2") != std::string::npos, "Triangle gets id 2");
-    expect(post_tri.body.find("\"area\":6") != std::string::npos, "Triangle JSON area == 6");
+    EXPECT_EQ(post_tri.status, 201);
+    EXPECT_NE(post_tri.body.find("\"id\":2"), std::string::npos);
+    EXPECT_NE(post_tri.body.find("\"area\":6"), std::string::npos);
 
-    // Create circle
-    const auto post_circle = api.handle_request({
+    const auto post_circle = api_.handle_request({
         "POST", "/shapes", R"({"type":"circle","radius":2.5})"
     });
-    expect(post_circle.status == 201, "POST /shapes circle returns 201");
-    expect(post_circle.body.find("\"id\":3") != std::string::npos, "Circle gets id 3");
-    expect(post_circle.body.find("\"name\":\"Circle\"") != std::string::npos, "Circle JSON name");
+    EXPECT_EQ(post_circle.status, 201);
+    EXPECT_NE(post_circle.body.find("\"id\":3"), std::string::npos);
+    EXPECT_NE(post_circle.body.find("\"name\":\"Circle\""), std::string::npos);
 
-    // Get by id
-    const auto get_one = api.handle_request({"GET", "/shapes/1", ""});
-    expect(get_one.status == 200, "GET /shapes/1 returns 200");
-    expect(get_one.body.find("\"name\":\"Rectangle\"") != std::string::npos, "GET /shapes/1 returns Rectangle");
+    const auto get_one = api_.handle_request({"GET", "/shapes/1", ""});
+    EXPECT_EQ(get_one.status, 200);
+    EXPECT_NE(get_one.body.find("\"name\":\"Rectangle\""), std::string::npos);
 
-    // List all
-    const auto list_all = api.handle_request({"GET", "/shapes", ""});
-    expect(list_all.status == 200, "GET /shapes returns 200");
-    expect(list_all.body.find("\"id\":1") != std::string::npos &&
-           list_all.body.find("\"id\":2") != std::string::npos &&
-           list_all.body.find("\"id\":3") != std::string::npos,
-           "GET /shapes contains all 3 shapes");
+    const auto list_all = api_.handle_request({"GET", "/shapes", ""});
+    EXPECT_EQ(list_all.status, 200);
+    EXPECT_NE(list_all.body.find("\"id\":1"), std::string::npos);
+    EXPECT_NE(list_all.body.find("\"id\":2"), std::string::npos);
+    EXPECT_NE(list_all.body.find("\"id\":3"), std::string::npos);
+}
 
-    // Stateless calculate endpoint
-    const auto calc = api.handle_request({
+TEST_F(RestApiTest, StatelessCalculateEndpoint) {
+    const auto calc = api_.handle_request({
         "POST", "/shapes/calculate", R"({"type":"triangle","a":3,"b":4,"c":5})"
     });
-    expect(calc.status == 200, "POST /shapes/calculate returns 200");
-    expect(calc.body.find("\"area\":6") != std::string::npos, "Calculate triangle area == 6");
+    EXPECT_EQ(calc.status, 200);
+    EXPECT_NE(calc.body.find("\"area\":6"), std::string::npos);
 
-    // Delete shape
-    const auto del = api.handle_request({"DELETE", "/shapes/2", ""});
-    expect(del.status == 200, "DELETE /shapes/2 returns 200");
-    const auto get_deleted = api.handle_request({"GET", "/shapes/2", ""});
-    expect(get_deleted.status == 404, "GET deleted shape returns 404");
+    // Ensure stateless calculate did not persist into /shapes
+    const auto list = api_.handle_request({"GET", "/shapes", ""});
+    EXPECT_EQ(list.body, "[]");
+}
 
-    // Error handling: invalid triangle, unknown type, missing fields, unknown route
-    const auto bad_tri = api.handle_request({
+TEST_F(RestApiTest, DeleteShape) {
+    const auto created = api_.handle_request({
+        "POST", "/shapes", R"({"type":"circle","radius":1})"
+    });
+    ASSERT_EQ(created.status, 201);
+
+    const auto del = api_.handle_request({"DELETE", "/shapes/1", ""});
+    EXPECT_EQ(del.status, 200);
+    EXPECT_NE(del.body.find("\"deleted\":true"), std::string::npos);
+
+    const auto get_deleted = api_.handle_request({"GET", "/shapes/1", ""});
+    EXPECT_EQ(get_deleted.status, 404);
+}
+
+TEST_F(RestApiTest, InvalidPayloadsReturn400) {
+    const auto bad_tri = api_.handle_request({
         "POST", "/shapes", R"({"type":"triangle","a":1,"b":2,"c":3})"
     });
-    expect(bad_tri.status == 400, "Invalid triangle returns 400");
+    EXPECT_EQ(bad_tri.status, 400);
 
-    const auto bad_type = api.handle_request({
+    const auto bad_type = api_.handle_request({
         "POST", "/shapes", R"({"type":"hexagon","side":4})"
     });
-    expect(bad_type.status == 400, "Unsupported shape type returns 400");
+    EXPECT_EQ(bad_type.status, 400);
+}
 
-    const auto not_found = api.handle_request({"GET", "/unknown", ""});
-    expect(not_found.status == 404, "Unknown endpoint returns 404");
+TEST_F(RestApiTest, UnknownEndpointReturns404) {
+    const auto not_found = api_.handle_request({"GET", "/unknown", ""});
+    EXPECT_EQ(not_found.status, 404);
+}
 
-    // Raw HTTP request parsing
+TEST_F(RestApiTest, ParseRawHttpRequest) {
     const auto parsed = rest::parse_http_request(
         "POST /shapes HTTP/1.1\r\nHost: localhost\r\nContent-Length: 29\r\n\r\n{\"type\":\"circle\",\"radius\":1}"
     );
-    expect(parsed.has_value(), "parse_http_request succeeds");
-    expect(parsed->method == "POST" && parsed->path == "/shapes", "Parsed method and path");
-    expect(parsed->body == "{\"type\":\"circle\",\"radius\":1}", "Parsed body");
+    ASSERT_TRUE(parsed.has_value());
+    EXPECT_EQ(parsed->method, "POST");
+    EXPECT_EQ(parsed->path, "/shapes");
+    EXPECT_EQ(parsed->body, "{\"type\":\"circle\",\"radius\":1}");
 }
 
 } // namespace
-
-int main() {
-    test_rectangle();
-    test_triangle();
-    test_circle();
-    test_factory();
-    test_tracing();
-    test_rest_api();
-
-    if (failures == 0) {
-        std::cout << "All shapes unit tests passed.\n";
-        return 0;
-    }
-
-    std::cerr << failures << " test(s) failed.\n";
-    return 1;
-}
