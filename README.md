@@ -6,13 +6,13 @@
 
 ## Architecture & Modules
 
-| Module / File | Responsibility |
+| Target / Path | Responsibility |
 | --- | --- |
-| `shapes` (`shapes.cppm`) | Abstract `shapes::Figure` base class, concrete `Rectangle`, `Triangle`, and `Circle` shapes (`constexpr` area/perimeter, Heron's formula validation, JSON serialization), and `shapes::FigureFactory`. |
-| `trace` (`trace.cppm`) | Runtime function-call tracer using C++23 `if !consteval` and `std::source_location`. Prints yellow `[TRACE]`, cyan millisecond timestamp, green `[file:line]`, and function signature when enabled. |
-| `rest_api` (`rest_api.cppm`, `rest_api.cpp`) | Lightweight JSON parser, HTTP/1.1 request/response serialization, in-memory `rest::RestApi` router, and `rest::HttpServer` bound to `127.0.0.1` (Winsock2 on Windows, POSIX sockets elsewhere). |
-| `main.cpp` | CLI entry point parsing `--port`/`-p` and `--verbose`/`-v` and launching `rest::HttpServer`. |
-| `tests/shapes_test.cpp` | Compile-time (`static_assert`) and runtime unit tests covering shapes, factory, tracing, CLI flags, and REST API endpoints. |
+| `libs::shapes` (`libs/shapes/shapes.cppm`) | Abstract `shapes::Figure` base class, concrete `Rectangle`, `Triangle`, and `Circle` shapes (`constexpr` area/perimeter, Heron's formula validation, JSON serialization), and `shapes::FigureFactory`. |
+| `libs::trace` (`libs/trace/trace.cppm`) | Runtime function-call tracer using C++23 `if !consteval` and `std::source_location`. Prints yellow `[TRACE]`, cyan millisecond timestamp, green `[file:line]`, and function signature when enabled. |
+| `libs::rest_api` (`libs/rest_api/rest_api.cppm`, `rest_api.cpp`) | Lightweight JSON parser, HTTP/1.1 request/response serialization, in-memory `rest::RestApi` router, and `rest::HttpServer` bound to `127.0.0.1` (Winsock2 on Windows, POSIX sockets elsewhere). |
+| `Figures2D` (`Figures2D/main.cpp`) | CLI entry point parsing `--port`/`-p` and `--verbose`/`-v` and launching `rest::HttpServer`. |
+| `shapes_tests` (`tests/shapes_test.cpp`) | Compile-time (`static_assert`) and runtime unit tests covering shapes, factory, tracing, CLI flags, and REST API endpoints. |
 
 ---
 
@@ -50,10 +50,10 @@ ctest --test-dir build --output-on-failure
 ### Run the REST Server
 ```powershell
 # Default port 8080, tracing disabled
-.\build\Figures2D.exe
+.\build\Figures2D\Figures2D.exe
 
 # Custom port with verbose colored tracing enabled
-.\build\Figures2D.exe --port 8080 --verbose
+.\build\Figures2D\Figures2D.exe --port 8080 --verbose
 ```
 
 ### Example PowerShell Requests
