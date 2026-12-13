@@ -1,3 +1,5 @@
 add_subdirectory(trace)
 add_subdirectory(shapes)
 add_subdirectory(rest_api)
+add_subdirectory(calculator)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)

@@ -1,6 +1,6 @@
 PROJECT_NAME           = "Figures2D"
 PROJECT_BRIEF          = "C++23 Modules Shapes REST API"
-OUTPUT_DIRECTORY       = docs
+OUTPUT_DIRECTORY       = docs/Figures2D
 INPUT                  = Figures2D/README.md libs/trace/trace.cppm libs/shapes/shapes.cppm libs/rest_api/rest_api.cppm libs/rest_api/rest_api.cpp Figures2D/main.cpp
 USE_MDFILE_AS_MAINPAGE = Figures2D/README.md
 FILE_PATTERNS          = *.cpp *.cppm *.h *.hpp *.md

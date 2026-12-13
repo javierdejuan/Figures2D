@@ -23,9 +23,18 @@ target_link_libraries(shapes_tests
 include(GoogleTest)
 gtest_discover_tests(shapes_tests)
 
+add_executable(calculator_tests calculator_test.cpp)
+target_link_libraries(calculator_tests
+    PRIVATE
+        GTest::gtest_main
+        libs::calculator
+        libs::trace
+)
+gtest_discover_tests(calculator_tests)
+
 add_custom_target(run_tests ALL
     COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure --test-dir ${CMAKE_BINARY_DIR}
-    DEPENDS shapes_tests
+    DEPENDS shapes_tests calculator_tests
     COMMENT "Running unit tests..."
     USES_TERMINAL
 )

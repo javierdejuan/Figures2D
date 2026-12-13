@@ -1,0 +1,19 @@
+PROJECT_NAME           = "Calculator"
+PROJECT_BRIEF          = "C++23 Visitor Pattern Expression Calculator & AST Visualizer"
+OUTPUT_DIRECTORY       = docs/Calculator
+INPUT                  = Calculator/README.md libs/trace/trace.cppm libs/calculator/calculator.cppm Calculator/main.cpp
+USE_MDFILE_AS_MAINPAGE = Calculator/README.md
+FILE_PATTERNS          = *.cpp *.cppm *.h *.hpp *.md
+EXTENSION_MAPPING      = cppm=C++
+RECURSIVE              = NO
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_LATEX         = YES
+LATEX_OUTPUT           = latex
+USE_PDFLATEX           = YES
+PDF_HYPERLINKS         = YES
+QUIET                  = NO
+WARN_IF_UNDOCUMENTED   = NO
